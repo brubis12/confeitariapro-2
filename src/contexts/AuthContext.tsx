@@ -103,6 +103,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const checkExistingPhone = async (phone: string) => {
     try {
       const cleanPhone = cleanPhoneNumber(phone);
+      console.log('Verificando telefone existente:', cleanPhone);
+      
       const { data, error } = await supabase
         .from('profiles')
         .select('id')
@@ -114,6 +116,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
+      console.log('Resultado da busca por telefone:', data);
       return data && data.length > 0;
     } catch (error) {
       console.error('Error checking existing phone:', error);
@@ -129,18 +132,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUp = async (email: string, password: string, fullName: string, phone: string) => {
     const cleanPhone = cleanPhoneNumber(phone);
     
+    console.log('Iniciando processo de signup com dados:', {
+      email,
+      fullName,
+      phone: cleanPhone
+    });
+
     // Verificar se o telefone já está cadastrado
     const phoneExists = await checkExistingPhone(phone);
     if (phoneExists) {
       throw new Error('Este telefone já está cadastrado no sistema.');
     }
 
-    // Log dos dados que estão sendo enviados para debug
-    console.log('Dados sendo enviados no signUp:', {
-      email,
-      fullName,
-      phone: cleanPhone
-    });
+    console.log('Telefone não existe, prosseguindo com signup...');
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -154,10 +158,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
     });
     
-    if (error) throw error;
+    if (error) {
+      console.error('Erro no signup do Supabase:', error);
+      throw error;
+    }
     
-    // Log adicional para verificar se o usuário foi criado
-    console.log('Usuário criado:', data.user);
+    console.log('Signup realizado com sucesso:', data);
   };
 
   const signOut = async () => {

@@ -7,16 +7,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { Mail, Lock, User, Chrome, Phone } from 'lucide-react';
 import { toast } from 'sonner';
+
 export const RegisterForm: React.FC = () => {
-  const {
-    signUp,
-    signInWithGoogle
-  } = useAuth();
+  const { signUp, signInWithGoogle } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
+
   const validatePhone = (phone: string) => {
     // Remove all non-digit characters
     const cleanPhone = phone.replace(/\D/g, '');
@@ -40,10 +39,12 @@ export const RegisterForm: React.FC = () => {
     }
     return true;
   };
+
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
   };
+
   const validatePassword = (password: string) => {
     // Password must be at least 8 characters and contain at least one number or special character
     if (password.length < 8) {
@@ -64,6 +65,7 @@ export const RegisterForm: React.FC = () => {
       message: ''
     };
   };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -107,36 +109,37 @@ export const RegisterForm: React.FC = () => {
       toast.error(passwordValidation.message);
       return;
     }
+
     setLoading(true);
     try {
+      console.log('Tentando criar conta...');
       await signUp(email, password, fullName, phone);
       toast.success('Conta criada com sucesso! Verifique seu email para confirmar a conta.');
     } catch (error: any) {
-      console.error('Erro no cadastro:', error);
+      console.error('Erro completo no cadastro:', error);
 
-      // Tratamento específico de erros com mensagens mais claras
-      const errorMessage = error.message?.toLowerCase() || '';
-      if (errorMessage.includes('user already registered') || errorMessage.includes('already registered')) {
+      // Melhor tratamento de erros baseado no código de erro do Supabase
+      if (error.code === 'user_already_exists' || error.message?.includes('User already registered')) {
         toast.error('Este email já está cadastrado. Tente fazer login ou use outro email.');
-      } else if (errorMessage.includes('telefone já está cadastrado') || errorMessage.includes('phone')) {
+      } else if (error.message?.includes('telefone já está cadastrado')) {
         toast.error('Este telefone já está cadastrado no sistema. Use outro número.');
-      } else if (errorMessage.includes('email rate limit exceeded')) {
-        toast.error('Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.');
-      } else if (errorMessage.includes('invalid email') || errorMessage.includes('email')) {
-        toast.error('Email inválido. Verifique o formato do email.');
-      } else if (errorMessage.includes('password') || errorMessage.includes('senha')) {
-        toast.error('Senha muito fraca. Use pelo menos 8 caracteres com números ou símbolos.');
-      } else if (errorMessage.includes('weak password')) {
-        toast.error('Senha muito fraca. Escolha uma senha mais forte.');
-      } else if (errorMessage.includes('signup is disabled')) {
+      } else if (error.code === 'signup_disabled') {
         toast.error('Cadastro temporariamente desabilitado. Tente novamente mais tarde.');
+      } else if (error.code === 'email_rate_limit_exceeded') {
+        toast.error('Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.');
+      } else if (error.code === 'weak_password') {
+        toast.error('Senha muito fraca. Use pelo menos 8 caracteres com números ou símbolos.');
+      } else if (error.message?.toLowerCase().includes('invalid email')) {
+        toast.error('Email inválido. Verifique o formato do email.');
       } else {
+        // Erro genérico
         toast.error('Erro ao criar conta. Verifique os dados e tente novamente.');
       }
     } finally {
       setLoading(false);
     }
   };
+
   const handleGoogleSignIn = async () => {
     if (!phone.trim()) {
       toast.error('Número de telefone é obrigatório para cadastro com Google');
@@ -162,6 +165,7 @@ export const RegisterForm: React.FC = () => {
       setLoading(false);
     }
   };
+
   const formatPhone = (value: string) => {
     // Remove all non-digit characters
     const cleanValue = value.replace(/\D/g, '');
@@ -180,6 +184,7 @@ export const RegisterForm: React.FC = () => {
       return `(${limitedValue.slice(0, 2)}) ${limitedValue.slice(2, 7)}-${limitedValue.slice(7, 11)}`;
     }
   };
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatPhone(e.target.value);
     setPhone(formatted);
@@ -193,7 +198,9 @@ export const RegisterForm: React.FC = () => {
     message: ''
   };
   const passwordError = !passwordValidation.valid ? passwordValidation.message : '';
-  return <Card className="w-full max-w-md bg-background border-0 shadow-none">
+
+  return (
+    <Card className="w-full max-w-md bg-background border-0 shadow-none">
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl font-bold text-center text-foreground">
           Criar conta
@@ -208,26 +215,55 @@ export const RegisterForm: React.FC = () => {
             <Label htmlFor="fullName" className="text-foreground">Nome completo *</Label>
             <div className="relative">
               <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="fullName" type="text" placeholder="Seu nome completo" value={fullName} onChange={e => setFullName(e.target.value)} className="pl-10 bg-background border-input text-foreground" required disabled={loading} />
+              <Input 
+                id="fullName" 
+                type="text" 
+                placeholder="Seu nome completo" 
+                value={fullName} 
+                onChange={e => setFullName(e.target.value)} 
+                className="pl-10 bg-background border-input text-foreground" 
+                required 
+                disabled={loading} 
+              />
             </div>
-            {fullName && fullName.trim().length < 3 && <p className="text-xs text-destructive">Nome deve ter pelo menos 3 caracteres</p>}
+            {fullName && fullName.trim().length < 3 && (
+              <p className="text-xs text-destructive">Nome deve ter pelo menos 3 caracteres</p>
+            )}
           </div>
           
           <div className="space-y-2">
             <Label htmlFor="phone" className="text-foreground">Telefone celular *</Label>
             <div className="relative">
               <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="phone" type="tel" placeholder="(11) 99999-9999" value={phone} onChange={handlePhoneChange} className={`pl-10 bg-background border-input text-foreground ${phoneError ? 'border-destructive' : ''}`} required disabled={loading} maxLength={15} />
+              <Input 
+                id="phone" 
+                type="tel" 
+                placeholder="(11) 99999-9999" 
+                value={phone} 
+                onChange={handlePhoneChange} 
+                className={`pl-10 bg-background border-input text-foreground ${phoneError ? 'border-destructive' : ''}`} 
+                required 
+                disabled={loading} 
+                maxLength={15} 
+              />
             </div>
             {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
-            
           </div>
           
           <div className="space-y-2">
             <Label htmlFor="email" className="text-foreground">Email *</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="email" type="email" placeholder="seu@email.com" value={email} onChange={e => setEmail(e.target.value)} className={`pl-10 bg-background border-input text-foreground ${emailError ? 'border-destructive' : ''}`} required disabled={loading} />
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="seu@email.com" 
+                value={email} 
+                onChange={e => setEmail(e.target.value)} 
+                className={`pl-10 bg-background border-input text-foreground ${emailError ? 'border-destructive' : ''}`} 
+                required 
+                disabled={loading} 
+              />
             </div>
             {emailError && <p className="text-xs text-destructive">{emailError}</p>}
           </div>
@@ -236,7 +272,17 @@ export const RegisterForm: React.FC = () => {
             <Label htmlFor="password" className="text-foreground">Senha *</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="password" type="password" placeholder="Mínimo 8 caracteres" value={password} onChange={e => setPassword(e.target.value)} className={`pl-10 bg-background border-input text-foreground ${passwordError ? 'border-destructive' : ''}`} required minLength={8} disabled={loading} />
+              <Input 
+                id="password" 
+                type="password" 
+                placeholder="Mínimo 8 caracteres" 
+                value={password} 
+                onChange={e => setPassword(e.target.value)} 
+                className={`pl-10 bg-background border-input text-foreground ${passwordError ? 'border-destructive' : ''}`} 
+                required 
+                minLength={8} 
+                disabled={loading} 
+              />
             </div>
             {passwordError && <p className="text-xs text-destructive">{passwordError}</p>}
             <p className="text-xs text-muted-foreground">
@@ -244,7 +290,11 @@ export const RegisterForm: React.FC = () => {
             </p>
           </div>
           
-          <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90" disabled={loading}>
+          <Button 
+            type="submit" 
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90" 
+            disabled={loading}
+          >
             {loading ? 'Criando conta...' : 'Criar conta'}
           </Button>
         </form>
@@ -260,10 +310,16 @@ export const RegisterForm: React.FC = () => {
           </div>
         </div>
         
-        <Button variant="outline" className="w-full border-border hover:bg-accent" onClick={handleGoogleSignIn} disabled={loading}>
+        <Button 
+          variant="outline" 
+          className="w-full border-border hover:bg-accent" 
+          onClick={handleGoogleSignIn} 
+          disabled={loading}
+        >
           <Chrome className="mr-2 h-4 w-4" />
           {loading ? 'Processando...' : 'Google'}
         </Button>
       </CardContent>
-    </Card>;
+    </Card>
+  );
 };
