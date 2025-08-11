@@ -186,7 +186,7 @@ export const RegisterForm: React.FC = () => {
   };
 
   // Real-time validation feedback
-  const phoneError = phone && !validatePhone(phone) ? 'Formato inválido. Use (XX) 9XXXX-XXXX' : '';
+  const phoneError = phone && !validatePhone(phone) ? 'Por favor, insira um número válido no formato (11) 99999-9999' : '';
   const emailError = email && !validateEmail(email) ? 'Email inválido' : '';
   const passwordValidation = password ? validatePassword(password) : {
     valid: true,
