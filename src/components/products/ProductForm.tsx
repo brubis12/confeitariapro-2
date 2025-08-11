@@ -5,15 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Product, Recipe } from '@/types/database';
 import { useToast } from '@/hooks/use-toast';
+import { RecipeSelector } from './RecipeSelector';
+import { useProductRecipes } from '@/hooks/useProductRecipes';
 
 interface ProductFormProps {
   product?: Product | null;
   recipes: Recipe[];
-  onSubmit: (product: Partial<Product>) => Promise<void>;
+  onSubmit: (product: Partial<Product>, recipeData: { recipe_id: string; quantity: number }[]) => Promise<void>;
   onClose: () => void;
 }
 
@@ -21,25 +22,51 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
   const [name, setName] = useState(product?.name || '');
   const [description, setDescription] = useState(product?.description || '');
   const [category, setCategory] = useState(product?.category || '');
-  const [recipeId, setRecipeId] = useState(product?.recipe_id || '');
   const [salePrice, setSalePrice] = useState(product?.sale_price || 0);
   const [totalCost, setTotalCost] = useState(product?.total_cost || 0);
   const [finalPrice, setFinalPrice] = useState(product?.final_price || 0);
   const [profit, setProfit] = useState(product?.profit || 0);
   const [margin, setMargin] = useState(product?.margin || 0);
+  const [selectedRecipes, setSelectedRecipes] = useState<{ recipe_id: string; quantity: number }[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { productRecipes, loadProductRecipes } = useProductRecipes();
 
   useEffect(() => {
-    if (recipeId) {
-      const selectedRecipe = recipes.find(r => r.id === recipeId);
-      if (selectedRecipe) {
-        setTotalCost(selectedRecipe.total_cost || 0);
-        setSalePrice(selectedRecipe.suggested_price || 0);
-        calculateProfitAndMargin(selectedRecipe.suggested_price || 0, selectedRecipe.total_cost || 0);
-      }
+    if (product?.id) {
+      loadProductRecipes(product.id);
     }
-  }, [recipeId, recipes]);
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (productRecipes.length > 0) {
+      setSelectedRecipes(productRecipes.map(pr => ({
+        recipe_id: pr.recipe_id,
+        quantity: pr.quantity
+      })));
+    }
+  }, [productRecipes]);
+
+  useEffect(() => {
+    calculateCosts();
+  }, [selectedRecipes]);
+
+  const calculateCosts = () => {
+    let totalRecipeCost = 0;
+    
+    selectedRecipes.forEach(item => {
+      const recipe = recipes.find(r => r.id === item.recipe_id);
+      if (recipe && recipe.total_cost) {
+        totalRecipeCost += recipe.total_cost * item.quantity;
+      }
+    });
+
+    setTotalCost(totalRecipeCost);
+    
+    if (salePrice > 0) {
+      calculateProfitAndMargin(salePrice, totalRecipeCost);
+    }
+  };
 
   const calculateProfitAndMargin = (price: number, cost: number) => {
     const profitValue = price - cost;
@@ -55,11 +82,6 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
     calculateProfitAndMargin(value, totalCost);
   };
 
-  const handleTotalCostChange = (value: number) => {
-    setTotalCost(value);
-    calculateProfitAndMargin(salePrice, value);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -69,7 +91,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
         name,
         description: description || null,
         category: category || null,
-        recipe_id: recipeId || null,
+        recipe_id: null, // Removemos o campo recipe_id único
         sale_price: salePrice,
         total_cost: totalCost,
         final_price: finalPrice,
@@ -77,7 +99,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
         margin,
       };
 
-      await onSubmit(productData);
+      await onSubmit(productData, selectedRecipes);
     } catch (error) {
       console.error('Error saving product:', error);
       toast({
@@ -92,7 +114,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">
             {product ? 'Editar Produto' : 'Novo Produto'}
@@ -137,22 +159,12 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
             />
           </div>
 
-          <div>
-            <Label htmlFor="recipe">Receita Base (Opcional)</Label>
-            <Select value={recipeId} onValueChange={setRecipeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione uma receita" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Nenhuma receita</SelectItem>
-                {recipes.map(recipe => (
-                  <SelectItem key={recipe.id} value={recipe.id}>
-                    {recipe.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Recipe Selector */}
+          <RecipeSelector
+            recipes={recipes}
+            selectedRecipes={selectedRecipes}
+            onRecipesChange={setSelectedRecipes}
+          />
 
           {/* Pricing */}
           <Card>
@@ -165,16 +177,17 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product, recipes, onSu
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="totalCost">Custo Total</Label>
+                  <Label htmlFor="totalCost">Custo Total (Calculado)</Label>
                   <Input
                     id="totalCost"
                     type="number"
-                    value={totalCost}
-                    onChange={(e) => handleTotalCostChange(Number(e.target.value))}
-                    placeholder="R$ 0,00"
-                    step="0.01"
-                    min="0"
+                    value={totalCost.toFixed(2)}
+                    readOnly
+                    className="bg-gray-100"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Calculado automaticamente baseado nas receitas
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="salePrice">Preço de Venda</Label>

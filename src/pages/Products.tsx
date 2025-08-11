@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Plus, Search, Package, Edit, Trash2, Eye, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { Product, Recipe } from '@/types/database';
 import { ProductForm } from '@/components/products/ProductForm';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useToast } from '@/hooks/use-toast';
+import { useProductRecipes } from '@/hooks/useProductRecipes';
 import DiscreetPlanInfo from '@/components/common/DiscreetPlanInfo';
 
 export const Products: React.FC = () => {
@@ -23,6 +25,7 @@ export const Products: React.FC = () => {
   const { user } = useAuth();
   const { canCreateMore, currentPlan, planLimits } = usePlan();
   const { toast } = useToast();
+  const { saveProductRecipes } = useProductRecipes();
 
   // Calculate allowed products based on plan
   const allowedProductsCount = planLimits.products === Infinity ? products.length : planLimits.products;
@@ -147,7 +150,10 @@ export const Products: React.FC = () => {
     }
   };
 
-  const handleProductSubmit = async (productData: Partial<Product>) => {
+  const handleProductSubmit = async (
+    productData: Partial<Product>, 
+    recipeData: { recipe_id: string; quantity: number }[]
+  ) => {
     try {
       if (editingProduct) {
         const { error } = await supabase
@@ -156,6 +162,9 @@ export const Products: React.FC = () => {
           .eq('id', editingProduct.id);
 
         if (error) throw error;
+
+        // Save product recipes
+        await saveProductRecipes(editingProduct.id, recipeData);
 
         setProducts(products.map(p => 
           p.id === editingProduct.id ? { ...p, ...productData } : p
@@ -170,15 +179,23 @@ export const Products: React.FC = () => {
           .insert([{
             name: productData.name!,
             user_id: user!.id,
-            recipe_id: productData.recipe_id || null,
             sale_price: productData.sale_price || null,
             description: productData.description || null,
-            category: productData.category || null
+            category: productData.category || null,
+            total_cost: productData.total_cost || 0,
+            final_price: productData.final_price || 0,
+            profit: productData.profit || 0,
+            margin: productData.margin || 0
           }])
           .select()
           .single();
 
         if (error) throw error;
+
+        // Save product recipes
+        if (recipeData.length > 0) {
+          await saveProductRecipes(data.id, recipeData);
+        }
 
         setProducts([data, ...products]);
         toast({

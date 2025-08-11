@@ -360,6 +360,30 @@ export type Database = {
           },
         ]
       }
+      product_recipes: {
+        Row: {
+          created_at: string
+          id: string
+          product_id: string
+          quantity: number
+          recipe_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          product_id: string
+          quantity?: number
+          recipe_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_id?: string
+          quantity?: number
+          recipe_id?: string
+        }
+        Relationships: []
+      }
       production_orders: {
         Row: {
           actual_end_date: string | null
@@ -923,6 +947,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_user_sales: {
+        Args: { user_user_id: string }
+        Returns: {
+          custom_name: string | null
+          customer_email: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          id: string
+          notes: string | null
+          payment_method: string | null
+          product_id: string | null
+          profit: number | null
+          quantity: number
+          sale_date: string | null
+          sale_price: number
+          status: string | null
+          total_cost: number
+          updated_at: string | null
+          user_id: string
+        }[]
+      }
       reset_daily_ad_counts: {
         Args: Record<PropertyKey, never>
         Returns: undefined
