@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, User, CreditCard } from 'lucide-react';
+import { X, User, CreditCard, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,6 +39,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
   onClose 
 }) => {
   const [items, setItems] = useState<SaleItem[]>([]);
+  const [customSaleName, setCustomSaleName] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -71,6 +72,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
     if (sale) {
       // Editando venda existente
       console.log('Initializing form for editing sale:', sale);
+      setCustomSaleName(sale.custom_name || '');
       setCustomerName(sale.customer_name || '');
       setCustomerEmail(sale.customer_email || '');
       setCustomerPhone(sale.customer_phone || '');
@@ -82,6 +84,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
     } else {
       // Nova venda
       console.log('Initializing form for new sale');
+      setCustomSaleName('');
       setCustomerName('');
       setCustomerEmail('');
       setCustomerPhone('');
@@ -150,6 +153,12 @@ export const SaleForm: React.FC<SaleFormProps> = ({
   };
 
   const generateSaleName = () => {
+    // Se há um nome personalizado, usar ele
+    if (customSaleName.trim()) {
+      return customSaleName.trim();
+    }
+
+    // Caso contrário, gerar automaticamente baseado nos itens
     const { validItems } = calculateTotals();
     
     if (validItems.length === 0) return 'Venda sem nome';
@@ -208,7 +217,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
       const { totalRevenue, totalCost, validItems } = calculateTotals();
       const totalQuantity = validItems.reduce((sum, item) => sum + Number(item.quantity), 0);
 
-      // Gerar nome da venda baseado nos itens válidos
+      // Gerar nome da venda baseado no nome personalizado ou nos itens válidos
       const saleName = generateSaleName();
 
       console.log('Calculated totals:', { totalRevenue, totalCost, totalQuantity, validItems: validItems.length });
@@ -272,6 +281,34 @@ export const SaleForm: React.FC<SaleFormProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {/* Nome da Venda */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center">
+                <Tag className="h-5 w-5 mr-2" />
+                Nome da Venda
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div>
+                <Label htmlFor="customSaleName">Nome Personalizado (Opcional)</Label>
+                <Input
+                  id="customSaleName"
+                  value={customSaleName}
+                  onChange={(e) => setCustomSaleName(e.target.value)}
+                  placeholder="Ex: Festa do João, Encomenda Maria, etc."
+                  disabled={loading}
+                />
+                <p className="text-sm text-gray-500 mt-1">
+                  {customSaleName.trim() ? 
+                    `Nome da venda: "${customSaleName.trim()}"` : 
+                    `Nome automático: "${generateSaleName()}"`
+                  }
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Gerenciador de Itens */}
           <SaleItemsManager
             products={products}
