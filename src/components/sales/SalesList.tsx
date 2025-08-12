@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { ShoppingCart, Edit, Trash2, Lock, Eye, Calendar, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,20 +40,28 @@ export const SalesList: React.FC<SalesListProps> = ({
   };
 
   // Separar vendas de hoje das vendas dos dias anteriores
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date();
+  const todayString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+  
+  const isSaleFromToday = (saleDate: string) => {
+    if (!saleDate) return false;
+    // Extrair apenas a parte da data (YYYY-MM-DD) ignorando hora
+    const saleDateOnly = saleDate.split('T')[0];
+    return saleDateOnly === todayString;
+  };
   
   const todayAllowedSales = allowedSales.filter(sale => 
-    sale.sale_date.startsWith(today)
+    isSaleFromToday(sale.sale_date)
   );
   const pastAllowedSales = allowedSales.filter(sale => 
-    !sale.sale_date.startsWith(today)
+    !isSaleFromToday(sale.sale_date)
   );
 
   const todayBlockedSales = blockedSales.filter(sale => 
-    sale.sale_date.startsWith(today)
+    isSaleFromToday(sale.sale_date)
   );
   const pastBlockedSales = blockedSales.filter(sale => 
-    !sale.sale_date.startsWith(today)
+    !isSaleFromToday(sale.sale_date)
   );
 
   const handleDeleteClick = (sale: Sale) => {
