@@ -328,14 +328,22 @@ export const useSales = () => {
     }
   };
 
-  const today = new Date().toISOString().split('T')[0];
+  // Função para verificar se uma venda é de hoje
+  const isSaleFromToday = (saleDate: string) => {
+    if (!saleDate) return false;
+    const today = new Date();
+    const todayString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+    // Extrair apenas a parte da data (YYYY-MM-DD) ignorando hora
+    const saleDateOnly = saleDate.split('T')[0];
+    return saleDateOnly === todayString;
+  };
   
-  // Separate sales by date
+  // Separate sales by date using the corrected logic
   const todaySales = sales.filter(sale => 
-    sale.sale_date?.startsWith(today)
+    isSaleFromToday(sale.sale_date)
   );
   const pastSales = sales.filter(sale => 
-    !sale.sale_date?.startsWith(today)
+    !isSaleFromToday(sale.sale_date)
   );
 
   // Apply plan-based blocking logic
