@@ -328,13 +328,21 @@ export const useSales = () => {
     }
   };
 
-  // Função para verificar se uma venda é de hoje
+  // Função para verificar se uma venda é de hoje considerando o fuso horário de Brasília
   const isSaleFromToday = (saleDate: string) => {
     if (!saleDate) return false;
-    const today = new Date();
-    const todayString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
-    // Extrair apenas a parte da data (YYYY-MM-DD) ignorando hora
-    const saleDateOnly = saleDate.split('T')[0];
+    
+    // Criar data de hoje no fuso horário de Brasília (UTC-3)
+    const now = new Date();
+    const brazilOffset = -3 * 60; // UTC-3 em minutos
+    const brazilTime = new Date(now.getTime() + (brazilOffset * 60 * 1000));
+    const todayString = brazilTime.toISOString().split('T')[0]; // YYYY-MM-DD format
+    
+    // Converter a data da venda para o fuso horário de Brasília
+    const saleDateTime = new Date(saleDate);
+    const saleBrazilTime = new Date(saleDateTime.getTime() + (brazilOffset * 60 * 1000));
+    const saleDateOnly = saleBrazilTime.toISOString().split('T')[0];
+    
     return saleDateOnly === todayString;
   };
   
