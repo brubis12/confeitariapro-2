@@ -1,6 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     totalSales: 0,
@@ -110,6 +111,27 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  // Funções para as ações rápidas
+  const handleNewSale = () => {
+    navigate('/sales');
+  };
+
+  const handleNewProduct = () => {
+    navigate('/products');
+  };
+
+  const handleReports = () => {
+    navigate('/reports');
+  };
+
+  const handleInventory = () => {
+    navigate('/inventory');
+  };
+
+  const handleViewAllSales = () => {
+    navigate('/sales');
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -139,7 +161,7 @@ export const Dashboard: React.FC = () => {
                 <ShoppingCart className="h-5 w-5 mr-2" />
                 Vendas Recentes
               </span>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" onClick={handleViewAllSales}>
                 <Eye className="h-4 w-4 mr-2" />
                 Ver Todas
               </Button>
@@ -216,19 +238,19 @@ export const Dashboard: React.FC = () => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Button className="h-16 flex-col space-y-2">
+            <Button className="h-16 flex-col space-y-2" onClick={handleNewSale}>
               <Plus className="h-6 w-6" />
               <span>Nova Venda</span>
             </Button>
-            <Button variant="outline" className="h-16 flex-col space-y-2">
+            <Button variant="outline" className="h-16 flex-col space-y-2" onClick={handleNewProduct}>
               <Package className="h-6 w-6" />
               <span>Novo Produto</span>
             </Button>
-            <Button variant="outline" className="h-16 flex-col space-y-2">
+            <Button variant="outline" className="h-16 flex-col space-y-2" onClick={handleReports}>
               <TrendingUp className="h-6 w-6" />
               <span>Relatórios</span>
             </Button>
-            <Button variant="outline" className="h-16 flex-col space-y-2">
+            <Button variant="outline" className="h-16 flex-col space-y-2" onClick={handleInventory}>
               <AlertTriangle className="h-6 w-6" />
               <span>Estoque</span>
             </Button>
